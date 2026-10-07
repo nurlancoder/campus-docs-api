@@ -9,6 +9,15 @@ namespace CampusDocs.Api.Controllers
     [Route("api/[controller]")]
     public class DocumentsController : ControllerBase
     {
+        private const long MaxFileSize = 5 * 1024 * 1024;
+
+        private static readonly Dictionary<string, byte[]> AllowedExtensions =
+            new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase)
+            {
+                { ".pdf", new byte[] { 0x25, 0x50, 0x44, 0x46 } },
+                { ".docx", new byte[] { 0x50, 0x4B, 0x03, 0x04 } }
+            };
+
         [HttpGet]
         public IActionResult GetAll()
         {
@@ -61,6 +70,57 @@ namespace CampusDocs.Api.Controllers
 
             return Ok(doc);
 
+        }
+
+        [HttpPost("upload")]
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        public async Task<IActionResult> Upload(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest("Fayl boş ola bilməz.");
+
+            if (file.Length > MaxFileSize)
+                return BadRequest("Faylın ölçüsü 5 MB-dan çox ola bilməz.");
+
+            var extension = Path.GetExtension(file.FileName);
+            if (string.IsNullOrEmpty(extension) || !AllowedExtensions.ContainsKey(extension))
+                return BadRequest("Yalnız .pdf və .docx faylları qəbul edilir.");
+
+            var signature = AllowedExtensions[extension];
+            var header = new byte[signature.Length];
+            using (var stream = file.OpenReadStream())
+            {
+                var read = await stream.ReadAsync(header, 0, header.Length);
+                if (read < signature.Length || !CheckSignature(header, signature))
+                    return BadRequest("Faylın məzmunu extension ilə uyğun gəlmir.");
+            }
+
+            var safeFileName = Guid.NewGuid().ToString() + extension.ToLower();
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "Uploads");
+            Directory.CreateDirectory(uploadsFolder);
+
+            var fullPath = Path.Combine(uploadsFolder, safeFileName);
+            using (var target = new FileStream(fullPath, FileMode.CreateNew))
+            {
+                await file.CopyToAsync(target);
+            }
+
+            return Ok(new
+            {
+                Message = "Fayl uğurla yükləndi.",
+                StoredFileName = safeFileName,
+                Size = file.Length
+            });
+        }
+
+        private bool CheckSignature(byte[] header, byte[] signature)
+        {
+            for (int i = 0; i < signature.Length; i++)
+            {
+                if (header[i] != signature[i])
+                    return false;
+            }
+            return true;
         }
 
 

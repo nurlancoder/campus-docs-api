@@ -5,47 +5,42 @@ namespace CampusDocs.Api.Validations
 {
     public class StudentValidator : AbstractValidator<Student>
     {
-        private static readonly List<string> AllowedStatuses = new List<string>
-        {
-            "Active",
-            "Inactive",
-            "Suspended"
-        };
-
         public StudentValidator()
         {
-            RuleFor(student => student.FirstName)
+            RuleFor(x => x.FirstName)
                 .NotEmpty()
-                .WithMessage("Ad boş ola bilməz")
+                .WithMessage("FirstName boş ola bilməz.")
                 .Length(3, 25)
-                .WithMessage("Ad minimum 3, maksimum 25 simvol olmalıdır");
+                .WithMessage("FirstName 3 ilə 25 simvol arasında olmalıdır.");
 
-            RuleFor(student => student.LastName)
+            RuleFor(x => x.LastName)
                 .NotEmpty()
-                .WithMessage("Soyad boş ola bilməz")
+                .WithMessage("LastName boş ola bilməz.")
                 .Length(3, 25)
-                .WithMessage("Soyad minimum 3, maksimum 25 simvol olmalıdır");
+                .WithMessage("LastName 3 ilə 25 simvol arasında olmalıdır.");
 
-            RuleFor(student => student.Age)
+            RuleFor(x => x.Age)
                 .InclusiveBetween(16, 100)
-                .WithMessage("Yaş 16 ilə 100 arasında olmalıdır");
+                .WithMessage("Age 16 ilə 100 arasında olmalıdır.");
 
-            RuleFor(student => student.Email)
+            RuleFor(x => x.Email)
                 .NotEmpty()
-                .WithMessage("Email boş ola bilməz")
+                .WithMessage("Email boş ola bilməz.")
                 .EmailAddress()
-                .WithMessage("Email düzgün formatda deyil");
+                .WithMessage("Email düzgün formatda deyil.");
 
-            RuleFor(student => student.Status)
+            RuleFor(x => x.Status)
                 .NotEmpty()
-                .WithMessage("Status boş ola bilməz")
-                .Must(BeAValidStatus)
-                .WithMessage("Status yalnız Active, Inactive və ya Suspended ola bilər");
+                .WithMessage("Status boş ola bilməz.")
+                .Must(IsStatusValid)
+                .WithMessage("Status yalnız Active, Inactive və ya Suspended ola bilər.");
         }
 
-        private bool BeAValidStatus(string status)
+        private bool IsStatusValid(string status)
         {
-            return AllowedStatuses.Contains(status);
+            if (status == "Active" || status == "Inactive" || status == "Suspended")
+                return true;
+            return false;
         }
     }
 }

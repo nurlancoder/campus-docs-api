@@ -58,11 +58,15 @@ namespace CampusDocs.Api.Controllers
                 return NotFound($"'{studentCode}' kodlu tələbə tapılmadı.");
             }
 
-            student.FirstName = request.FirstName;
-            student.LastName = request.LastName;
+            if (request.FirstName != null)
+                student.FirstName = request.FirstName;
+            if (request.LastName != null)
+                student.LastName = request.LastName;
             student.Age = request.Age;
-            student.Email = request.Email;
-            student.Status = request.Status;
+            if (request.Email != null)
+                student.Email = request.Email;
+            if (request.Status != null)
+                student.Status = request.Status;
 
             return Ok(student);
         }
