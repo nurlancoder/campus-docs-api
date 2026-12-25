@@ -36,7 +36,7 @@ namespace CampusDocs.Api.Validations
                 .WithMessage("Status yalnız Active, Inactive və ya Suspended ola bilər.");
         }
 
-        private bool IsStatusValid(string status)
+        private bool IsStatusValid(string? status)
         {
             if (status == "Active" || status == "Inactive" || status == "Suspended")
                 return true;
